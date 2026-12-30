@@ -9,7 +9,7 @@ on:
 jobs:
   build-ios-unsigned:
     name: Build iOS (release, sans signature)
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
 
