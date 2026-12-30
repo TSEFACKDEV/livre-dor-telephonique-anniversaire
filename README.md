@@ -39,7 +39,7 @@ Tout fonctionne **hors ligne** : les dédicaces, les audios et les réglages res
 
 ## Téléchargements
 
-Tous les fichiers sont publiés dans les **[Releases GitHub](../../releases/latest)**.
+Tous les fichiers sont publiés dans les **[Releases GitHub](../../releases/latest)**, accompagnés de leurs empreintes SHA-256 (`SHA256SUMS.txt`).
 
 | Plateforme | Fichier | Taille | Notes |
 | --- | --- | --- | --- |
@@ -47,7 +47,7 @@ Tous les fichiers sont publiés dans les **[Releases GitHub](../../releases/late
 | Android | `souffle-v1.0.0-android-universal.apk` | ≈ 63 Mo | Compatible 32 / 64 bits et émulateurs |
 | Android | `souffle-v1.0.0-android-armeabi-v7a.apk` | ≈ 21,7 Mo | Pour les appareils Android 32 bits plus anciens |
 | Android | `souffle-v1.0.0-android-play-store.aab` | ≈ 61 Mo | Android App Bundle à déposer sur Google Play Console |
-| iOS | `souffle-v1.0.0-ios-unsigned.ipa` | — | **IPA non signé**, construit par GitHub Actions (macOS) |
+| iOS | `souffle-v1.0.0-ios-unsigned.ipa` | ≈ 12,3 Mo | **IPA non signé**, construit par GitHub Actions (macOS) |
 
 > **À propos de l'iOS :** une version iOS signée pour l'App Store ou TestFlight exige un compte Apple
 > Developer (certificat de distribution + profil de provisionnement), qui n'est pas disponible dans
