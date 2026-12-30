@@ -60,9 +60,13 @@ void main() {
     );
 
     expect(bytes.length, greaterThan(10000));
-    final out = File('/home/klein/.tmp/opencode/souffle_test.pdf');
+    // En-tête PDF valide.
+    expect(String.fromCharCodes(bytes.take(5)), '%PDF-');
+    // Écriture dans le dossier temporaire du système (portable, CI comprise).
+    final dir = Directory.systemTemp.createTempSync('souffle_pdf_test');
+    final out = File('${dir.path}/souffle_test.pdf');
     await out.writeAsBytes(bytes);
-    // ignore: avoid_print
-    print('PDF écrit: ${out.path} (${bytes.length} octets)');
+    expect(await out.length(), bytes.length);
+    await dir.delete(recursive: true);
   });
 }
