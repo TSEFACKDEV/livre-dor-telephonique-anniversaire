@@ -1,0 +1,46 @@
+name: iOS · IPA non signé
+
+# Construit une IPA iOS de release SANS signature Apple sur un runner macOS.
+# L'IPA non signé peut être re-signé (AltStore, Sideloadly, Xcode) ou servir
+# de base pour une signature avec un compte Apple Developer.
+on:
+  workflow_dispatch:
+
+jobs:
+  build-ios-unsigned:
+    name: Build iOS (release, sans signature)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.44.4
+          channel: stable
+          cache: true
+
+      - name: Dépendances Flutter
+        run: flutter pub get
+
+      - name: Build iOS sans codesign
+        run: flutter build ios --release --no-codesign
+
+      - name: Empaqueter l'IPA non signé
+        run: |
+          set -euo pipefail
+          APP_PATH="build/ios/iphoneos/Runner.app"
+          test -d "$APP_PATH"
+          rm -rf build/ipa_payload
+          mkdir -p build/ipa_payload/Payload
+          cp -R "$APP_PATH" build/ipa_payload/Payload/
+          cd build/ipa_payload
+          zip -r -y ../souffle-ios-unsigned.ipa Payload
+          ls -lh ../souffle-ios-unsigned.ipa
+
+      - name: Publier l'artefact
+        uses: actions/upload-artifact@v4
+        with:
+          name: souffle-ios-unsigned-ipa
+          path: build/souffle-ios-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 14
