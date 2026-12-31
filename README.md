@@ -23,6 +23,8 @@ n'ont pas pu être là.
 
 Tout fonctionne **hors ligne** : les dédicaces, les audios et les réglages restent sur le téléphone.
 
+> **Version web** : une réécriture installable (PWA), pensée mobile d'abord, se trouve dans [`webapp/`](webapp/README.md).
+
 ## Aperçu
 
 | Accueil | Le mur des dédicaces | Nouvelle dédicace | Enregistrement vocal |
