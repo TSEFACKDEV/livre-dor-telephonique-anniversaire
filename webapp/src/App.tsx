@@ -3,11 +3,12 @@ import { Component, useEffect, type ReactNode } from 'react';
 import { haptic } from './lib/device';
 import * as player from './lib/player';
 import { startSync } from './lib/remote';
-import { inviteCode, navigate, useRoute, type Route } from './lib/router';
+import { hostLink, inviteCode, navigate, useRoute, type Route } from './lib/router';
 import { activeEvent, activeTheme, syncTheme, useApp } from './lib/store';
 import { plural, safeName } from './lib/format';
 import { GuestScreen } from './screens/Guest';
 import { HomeScreen } from './screens/Home';
+import { HostScreen } from './screens/Host';
 import { MemoriesScreen } from './screens/Memories';
 import { OnboardingScreen } from './screens/Onboarding';
 import { PartyScreen } from './screens/Party';
@@ -50,7 +51,10 @@ function Dock({ route }: { route: Route }) {
 }
 
 function Root() {
-  const code = useRoute() === 'invite' ? inviteCode() : undefined;
+  const route = useRoute();
+  const code = route === 'invite' ? inviteCode() : undefined;
+  const host = route === 'hote' ? hostLink() : undefined;
+  if (host) return <HostScreen code={host.code} hostKey={host.key} />;
   return code ? <GuestScreen key={code} code={code} /> : <Shell />;
 }
 

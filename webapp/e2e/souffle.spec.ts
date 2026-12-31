@@ -301,3 +301,22 @@ test("un invité dépose depuis son téléphone, l'hôte reçoit, puis ferme", a
   await expect(guest.getByText("Ce livre d'or est refermé")).toBeVisible();
   await phone.close();
 });
+
+test("le lien d'hôte relie un appareil à un livre préparé d'avance", async ({ page, request }) => {
+  const info = { name: 'la star du jour', age: null, date: '2026-12-31', themeId: 'confetti', hostMessage: '' };
+  const { code, key } = await (await request.post('/api/books', { data: info })).json();
+  const meta = JSON.stringify({ id: 'b'.repeat(24), author: 'Zoé', text: 'Premier mot', emoji: '🎉', paperIndex: 0, voice: null });
+  expect((await request.post(`/api/books/${code}/messages`, { multipart: { meta } })).status()).toBe(201);
+  await page.goto(`/#/h/${code}.${key}`);
+  await noOverflow(page);
+  await page.getByRole('button', { name: "Oui, c'est cet appareil" }).click();
+  await expect(page.getByRole('heading', { name: 'Réglages' })).toBeVisible();
+  expect(page.url()).not.toContain(key);
+  // Le prénom complété ensuite arrive chez les invités, sans changer le QR code.
+  await page.getByRole('button', { name: "Modifier l'événement" }).click();
+  await page.getByRole('textbox', { name: 'La star du jour' }).fill('Nina');
+  await page.getByRole('button', { name: 'Enregistrer les modifications' }).click();
+  await expect.poll(async () => (await (await request.get(`/api/books/${code}`)).json()).name, { timeout: 20_000 }).toBe('Nina');
+  await tab(page, 'Le mur');
+  await expect(page.locator('.card', { hasText: 'Premier mot' })).toHaveCount(1, { timeout: 20_000 });
+});

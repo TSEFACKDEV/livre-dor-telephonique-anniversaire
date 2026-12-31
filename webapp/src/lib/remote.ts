@@ -1,4 +1,4 @@
-import { getState, receive, setRemotes, type RemoteLink } from './store';
+import { createEvent, getState, receive, setRemotes, type RemoteLink } from './store';
 import type { BirthdayEvent, EventInput, GuestMessage, MessageInput, StoredAudio } from './types';
 import type { VoicePayload } from './store';
 
@@ -33,6 +33,15 @@ export async function openInvites(event: BirthdayEvent): Promise<void> {
   const pushed = infoOf(event);
   const { code, key } = (await (await call('', { method: 'POST', body: pushed })).json()) as { code: string; key: string };
   await setRemotes((r) => ({ ...r, [event.id]: { code, key, pushed } }));
+}
+
+/** Prend possession d'un livre préparé sur le serveur, grâce à la clé du lien d'hôte. */
+export async function claimBook(code: string, key: string): Promise<void> {
+  if (Object.values(getState().remotes).some((r) => r.code === code)) return;
+  // Vérifie la clé avant de créer quoi que ce soit sur l'appareil.
+  await call(`/${code}/messages`, { key });
+  const event = await createEvent(await fetchInvite(code));
+  await setRemotes((r) => ({ ...r, [event.id]: { code, key, pushed: infoOf(event) } }));
 }
 
 const forget = (eventId: string) => setRemotes((r) => Object.fromEntries(Object.entries(r).filter(([id]) => id !== eventId)));

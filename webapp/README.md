@@ -22,6 +22,9 @@ Sans le QR code, `dist/` suffit et se dépose sur n'importe quel hébergement st
 2. L'invité ouvre `#/i/<code>` et envoie sa dédicace. Le code ne permet que de lire la fiche et de déposer.
 3. L'appareil de l'hôte relève la boîte toutes les 7 secondes avec sa clé, enregistre, **puis** efface du serveur.
 
+Pour imprimer un QR code avant d'avoir l'appareil de la fête : créer le livre avec `POST /api/books`, puis ouvrir
+`#/h/<code>.<clé>` sur cet appareil. Ce lien est secret et ne s'ouvre que sur un seul appareil.
+
 Un livre expire au bout de 90 jours. La clé n'existe que sur l'appareil de l'hôte et n'est pas dans la sauvegarde
 `.zip` : si ses données de navigateur sont effacées, les dédicaces pas encore relevées sont perdues.
 
