@@ -42,7 +42,7 @@ export function OnboardingScreen() {
               <Button variant="link" icon={ArrowRight} disabled={busy} onClick={() => run(createDemo)}>Découvrir avec un livre d'exemple</Button>
               <Button variant="link" icon={Upload} disabled={busy} onClick={pickBackup}>Restaurer une sauvegarde</Button>
             </div>
-            <p className="privacy"><Lock size={14} aria-hidden /> Tout reste sur cet appareil, même sans réseau.</p>
+            <p className="privacy"><Lock size={14} aria-hidden /> Rien ne quitte cet appareil sans ton accord.</p>
           </form>
         </div>
       </main>

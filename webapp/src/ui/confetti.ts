@@ -1,9 +1,9 @@
 import { reducedMotion } from '../lib/device';
 import { activeTheme } from '../lib/store';
-import { flagColors } from '../lib/themes';
+import { flagColors, type Theme } from '../lib/themes';
 
 /** Explosion de confettis au-dessus de toute l'interface. */
-export function burst(count = 80): void {
+export function burst(count = 80, theme: Theme = activeTheme()): void {
   if (reducedMotion()) return;
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d');
@@ -16,7 +16,7 @@ export function burst(count = 80): void {
   canvas.height = h * ratio;
   ctx.scale(ratio, ratio);
   document.body.append(canvas);
-  const colors = flagColors(activeTheme());
+  const colors = flagColors(theme);
   const parts = Array.from({ length: count }, (_, i) => {
     const side = i % 2 ? 1 : -1;
     const angle = -Math.PI / 2 + side * Math.random() * 0.75;

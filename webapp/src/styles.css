@@ -194,6 +194,13 @@ textarea { resize: vertical; display: block; width: 100%; }
 .clamp2, .clamp4 { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; white-space: normal; -webkit-line-clamp: 2; }
 .clamp4 { -webkit-line-clamp: 4; }
 
+/* Invitation ---------------------------------------------------------------- */
+.qr { display: block; width: min(100%, 300px); margin-inline: auto; border-radius: 18px; }
+.invite-link { display: block; min-height: 44px; padding: 11px 10px; text-align: center; font-weight: 700; overflow-wrap: anywhere; color: var(--sun); }
+.sheet .btn-link { justify-self: center; }
+.small-print { font-size: 0.85rem; text-align: center; }
+.party-qr { display: none; }
+
 /* Mur ---------------------------------------------------------------------- */
 .choice { display: flex; }
 .choice label { position: relative; cursor: pointer; }
@@ -391,6 +398,7 @@ textarea { resize: vertical; display: block; width: 100%; }
 @media (min-width: 640px) {
   :root { --gutter: 28px; }
   .hero-actions { grid-template-columns: 1fr 1fr; }
+  .hero-actions > :first-child { grid-column: 1 / -1; }
   .tickets { grid-template-columns: repeat(4, 1fr); }
   .tickets dd { font-size: clamp(1.3rem, 3vw, 2rem); }
   .sheet { margin: auto; }
@@ -399,6 +407,8 @@ textarea { resize: vertical; display: block; width: 100%; }
 
 /* Grands écrans : la barre du bas devient une colonne latérale ----------------------- */
 @media (min-width: 960px) {
+  .party-qr { display: grid; gap: 8px; justify-items: center; position: absolute; right: var(--gutter); bottom: 28px; z-index: 2; width: clamp(130px, 13vw, 230px); }
+  .party-qr p { font-weight: 800; }
   :root { --gutter: 40px; --dock: 20px; }
   .shell { display: grid; grid-template-columns: 232px 1fr; }
   .page { width: 100%; padding-top: 34px; }

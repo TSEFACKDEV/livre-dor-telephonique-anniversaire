@@ -4,11 +4,13 @@ import { keepAwake } from '../lib/device';
 import { safeName, typo } from '../lib/format';
 import * as player from '../lib/player';
 import { close } from '../lib/router';
+import { inviteUrl } from '../lib/remote';
 import { messagesOf, useApp } from '../lib/store';
 import type { Theme } from '../lib/themes';
 import type { BirthdayEvent, GuestMessage } from '../lib/types';
 import { Backdrop, Brand, Bunting, Button, IconButton, Pill } from '../ui/kit';
 import { paperStyle } from '../ui/MessageCard';
+import { Qr } from '../ui/Qr';
 import { toast } from '../ui/toast';
 import { VoiceBar } from '../ui/Waveform';
 
@@ -16,7 +18,9 @@ import { VoiceBar } from '../ui/Waveform';
 const readingMs = (m: GuestMessage) => Math.min(38_000, Math.max(7000, 4000 + m.text.length * 62));
 
 export function PartyScreen({ event, theme }: { event: BirthdayEvent; theme: Theme }) {
-  const messages = messagesOf(useApp(), event.id);
+  const app = useApp();
+  const messages = messagesOf(app, event.id);
+  const link = app.remotes[event.id];
   const [auto, setAuto] = useState(true);
   // On suit la dédicace par identifiant : un nouveau mot ne décale pas la projection.
   const [slide, setSlide] = useState({ id: messages[0]?.id, turn: 0, index: 0 });
@@ -113,6 +117,7 @@ export function PartyScreen({ event, theme }: { event: BirthdayEvent; theme: The
         onPointerCancel={() => { swipe.current = null; }}
       >
         <Bunting theme={theme} />
+        {link && <aside className="party-qr"><Qr text={inviteUrl(link.code)} label="QR code pour laisser une dédicace" /><p>À ton tour : scanne !</p></aside>}
         <header className="party-top">
           <Brand /><Pill tone="sun">Soirée</Pill><span className="grow" />
           {messages.length > 0 && <Pill>{index + 1} / {messages.length}</Pill>}

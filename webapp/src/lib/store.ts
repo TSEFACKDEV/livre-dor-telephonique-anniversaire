@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import type { Bundle } from './backup';
 import * as db from './db';
+import type { RemoteLink } from './db';
 import { toDay } from './format';
 import { applyTheme, themeById, type Theme } from './themes';
 import type { BirthdayEvent, EventInput, GuestMessage, MessageInput, StoredAudio, VoiceInfo } from './types';
@@ -11,14 +12,17 @@ export interface AppState {
   messages: GuestMessage[];
   activeEventId: string | null;
   haptics: boolean;
+  remotes: Record<string, RemoteLink>;
 }
+
+export type { RemoteLink };
 
 export interface VoicePayload {
   blob: Blob;
   info: VoiceInfo;
 }
 
-let state: AppState = { status: 'loading', events: [], messages: [], activeEventId: null, haptics: true };
+let state: AppState = { status: 'loading', events: [], messages: [], activeEventId: null, haptics: true, remotes: {} };
 const listeners = new Set<() => void>();
 // Synchronise les onglets : le mode soirée projeté voit arriver les nouveaux mots.
 const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('souffle');
@@ -61,10 +65,11 @@ export async function init(): Promise<void> {
 
 channel?.addEventListener('message', () => {
   if (state.status !== 'ready') return;
-  db.loadAll().then((snap) => set(snap, false), (e: unknown) => console.error(e));
+  // Chaque onglet garde le livre qu'il affiche.
+  db.loadAll().then((snap) => set({ ...snap, activeEventId: state.activeEventId ?? snap.activeEventId }, false), (e: unknown) => console.error(e));
 });
 
-function newId(): string {
+export function newId(): string {
   // randomUUID n'existe pas hors HTTPS (test sur le réseau local par exemple).
   const bytes = crypto.getRandomValues(new Uint8Array(12));
   return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
@@ -173,6 +178,20 @@ export async function clearMessages(eventId: string): Promise<void> {
 export async function setHaptics(haptics: boolean): Promise<void> {
   await db.setSetting('haptics', haptics);
   set({ haptics });
+}
+
+export async function setRemotes(change: (r: AppState['remotes']) => AppState['remotes']): Promise<void> {
+  const remotes = change(state.remotes);
+  await db.setSetting('remotes', remotes);
+  set({ remotes });
+}
+
+/** Range une dédicace venue d'un invité ; `false` si elle était déjà là. */
+export async function receive(message: GuestMessage, audio?: StoredAudio): Promise<boolean> {
+  if (state.messages.some((m) => m.id === message.id) || !state.events.some((e) => e.id === message.eventId)) return false;
+  await db.putBundle([], [message], audio ? [audio] : []);
+  set({ messages: [...state.messages, message] });
+  return true;
 }
 
 export async function collectBundle(eventId: string): Promise<Bundle> {

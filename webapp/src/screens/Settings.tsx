@@ -77,7 +77,7 @@ export function SettingsScreen({ event }: { event: BirthdayEvent }) {
           </div>
         </section>
       </div>
-      <footer className="about"><p>Souffle · version 2.0.0</p><p className="quote small">Le livre d'or qui se raconte à voix haute.</p><p>Tout reste sur cet appareil. Pense à télécharger une sauvegarde depuis « Souvenirs ».</p></footer>
+      <footer className="about"><p>Souffle · version 2.0.0</p><p className="quote small">Le livre d'or qui se raconte à voix haute.</p><p>Tout est gardé sur cet appareil. Pense à télécharger une sauvegarde depuis « Souvenirs ».</p></footer>
 
       {dialog?.kind === 'edit' && (
         <EventSheet title="Modifier l'événement" action="Enregistrer les modifications" initial={{ ...event, age: event.age?.toString() ?? '' }} onClose={shut}

@@ -245,3 +245,59 @@ test('fonctionne hors ligne, PDF compris', async ({ page, context }) => {
   await page.getByRole('button', { name: 'Exporter en PDF' }).click();
   await expect(page.getByRole('heading', { name: 'Ton PDF est prêt' })).toBeVisible();
 });
+
+test("un invité dépose depuis son téléphone, l'hôte reçoit, puis ferme", async ({ page, browser }, info) => {
+  await demo(page);
+  await page.getByRole('button', { name: 'Inviter avec un QR code' }).click();
+  await page.getByRole('button', { name: 'Créer le QR code' }).click();
+  await expect(page.getByRole('img', { name: 'QR code du livre' })).toBeVisible();
+  await noOverflow(page);
+  await touchTargets(page);
+  await page.screenshot({ path: info.outputPath('qr.png') });
+  const url = await page.locator('.invite-link').getAttribute('href');
+
+  const phone = await browser.newContext({ viewport: { width: 360, height: 700 }, isMobile: true, hasTouch: true, permissions: ['microphone'] });
+  const guest = await phone.newPage();
+  guest.on('pageerror', (e) => errors.push(e.message));
+  await guest.goto(url ?? '');
+  await expect(guest.getByRole('heading', { name: 'Pour Léa' })).toBeVisible();
+  await expect(guest.getByRole('navigation')).toHaveCount(0);
+  await noOverflow(guest);
+  await touchTargets(guest);
+  await guest.screenshot({ path: info.outputPath('invite.png') });
+
+  // Réseau coupé pendant l'envoi : la dédicace reste, le second essai passe.
+  await guest.getByRole('radio', { name: 'Petit mot' }).check();
+  await guest.getByRole('textbox').first().fill('Bisous de Lyon');
+  await guest.getByLabel('Ton prénom').fill('Zoé');
+  const submit = guest.getByRole('button', { name: "Déposer dans le livre d'or" });
+  await phone.setOffline(true);
+  await submit.click();
+  await expect(guest.getByText('Ta dédicace est toujours là')).toBeVisible();
+  await phone.setOffline(false);
+  await submit.click();
+  await guest.getByRole('button', { name: 'Laisser une autre dédicace' }).click();
+  await guest.getByRole('button', { name: "Commencer l'enregistrement" }).click();
+  await guest.waitForTimeout(1500);
+  await guest.getByRole('button', { name: "Terminer l'enregistrement" }).click();
+  await guest.getByLabel('Ton prénom').fill('Yanis');
+  await submit.click();
+  await expect(guest.getByRole('button', { name: 'Laisser une autre dédicace' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Fermer', exact: true }).click();
+  await tab(page, 'Le mur');
+  await expect(page.locator('.card', { hasText: 'Bisous de Lyon' })).toHaveCount(1, { timeout: 20_000 });
+  const voice = page.locator('.card', { hasText: 'Yanis' });
+  await expect(voice).toHaveCount(1, { timeout: 20_000 });
+  await voice.getByRole('button', { name: /couter/ }).click();
+  await expect(voice.getByRole('button', { name: /pause/i })).toBeVisible();
+
+  await tab(page, 'Fête');
+  await page.getByRole('button', { name: 'Inviter avec un QR code' }).click();
+  await page.getByRole('button', { name: 'Fermer les dépôts à distance' }).click();
+  await page.getByRole('button', { name: 'Fermer les dépôts', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Créer le QR code' })).toBeVisible();
+  await guest.reload();
+  await expect(guest.getByText("Ce livre d'or est refermé")).toBeVisible();
+  await phone.close();
+});

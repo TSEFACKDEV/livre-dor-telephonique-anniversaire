@@ -2,8 +2,11 @@ import { BookOpenText, House, Images, MicVocal, Settings, type LucideIcon } from
 import { Component, useEffect, type ReactNode } from 'react';
 import { haptic } from './lib/device';
 import * as player from './lib/player';
-import { navigate, useRoute, type Route } from './lib/router';
+import { startSync } from './lib/remote';
+import { inviteCode, navigate, useRoute, type Route } from './lib/router';
 import { activeEvent, activeTheme, syncTheme, useApp } from './lib/store';
+import { plural, safeName } from './lib/format';
+import { GuestScreen } from './screens/Guest';
 import { HomeScreen } from './screens/Home';
 import { MemoriesScreen } from './screens/Memories';
 import { OnboardingScreen } from './screens/Onboarding';
@@ -12,7 +15,7 @@ import { RecordScreen } from './screens/Record';
 import { SettingsScreen } from './screens/Settings';
 import { WallScreen } from './screens/Wall';
 import { Backdrop, Brand, Button } from './ui/kit';
-import { ToastHost } from './ui/toast';
+import { toast, ToastHost } from './ui/toast';
 
 const TABS: ReadonlyArray<{ route: Route; label: string; icon: LucideIcon }> = [
   { route: 'fete', label: 'Fête', icon: House },
@@ -46,6 +49,11 @@ function Dock({ route }: { route: Route }) {
   );
 }
 
+function Root() {
+  const code = useRoute() === 'invite' ? inviteCode() : undefined;
+  return code ? <GuestScreen key={code} code={code} /> : <Shell />;
+}
+
 function Shell() {
   const state = useApp();
   const route = useRoute();
@@ -53,6 +61,11 @@ function Shell() {
   const event = activeEvent(state);
 
   useEffect(syncTheme, [theme]);
+  const ready = state.status === 'ready';
+  useEffect(() => (ready ? startSync(
+    (list) => toast(list.length === 1 ? `Nouvelle dédicace de ${safeName(list[0]?.author ?? '')} !` : `${plural(list.length, 'nouvelle dédicace', 'nouvelles dédicaces')} !`),
+    () => toast('Le QR code de ce livre a expiré : crée-en un nouveau pour inviter.'),
+  ) : undefined), [ready]);
   useEffect(() => {
     window.scrollTo(0, 0);
     return () => player.stop();
@@ -105,5 +118,5 @@ class Boundary extends Component<{ children: ReactNode }, { failed: boolean }> {
 }
 
 export function App() {
-  return <Boundary><Shell /><ToastHost /></Boundary>;
+  return <Boundary><Root /><ToastHost /></Boundary>;
 }

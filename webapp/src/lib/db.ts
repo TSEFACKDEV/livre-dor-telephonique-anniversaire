@@ -33,25 +33,36 @@ export interface Snapshot {
   messages: GuestMessage[];
   activeEventId: string | null;
   haptics: boolean;
+  remotes: Record<string, RemoteLink>;
+}
+
+/** Lien d'un livre avec sa boîte aux lettres ; `key` ne doit jamais quitter l'appareil. */
+export interface RemoteLink {
+  code: string;
+  key: string;
+  /** Dernière fiche envoyée au serveur, pour repérer les modifications. */
+  pushed: string;
 }
 
 export async function loadAll(): Promise<Snapshot> {
   const tx = (await db()).transaction(['events', 'messages', 'settings']);
-  const [events, messages, active, haptics] = await Promise.all([
+  const [events, messages, active, haptics, remotes] = await Promise.all([
     tx.objectStore('events').getAll(),
     tx.objectStore('messages').getAll(),
     tx.objectStore('settings').get('activeEventId'),
     tx.objectStore('settings').get('haptics'),
+    tx.objectStore('settings').get('remotes'),
   ]);
   return {
     events: events.sort((a, b) => a.createdAt - b.createdAt),
     messages,
     activeEventId: typeof active === 'string' ? active : null,
     haptics: haptics !== false,
+    remotes: (remotes ?? {}) as Snapshot['remotes'],
   };
 }
 
-export async function setSetting(key: 'activeEventId' | 'haptics', value: unknown): Promise<void> {
+export async function setSetting(key: 'activeEventId' | 'haptics' | 'remotes', value: unknown): Promise<void> {
   await (await db()).put('settings', value, key);
 }
 

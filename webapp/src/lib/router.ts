@@ -1,12 +1,15 @@
 import { useSyncExternalStore } from 'react';
 
-export const ROUTES = ['fete', 'mur', 'souvenirs', 'reglages', 'nouvelle', 'soiree'] as const;
+export const ROUTES = ['fete', 'mur', 'souvenirs', 'reglages', 'nouvelle', 'soiree', 'invite'] as const;
 export type Route = (typeof ROUTES)[number];
 
 /** Renvoie `true` pour retenir l'utilisateur ; `leave` permet de partir ensuite. */
 type Guard = (leave: () => void) => boolean;
 
-const parse = (): Route => ROUTES.find((r) => r === window.location.hash.replace(/^#\/?/, '')) ?? 'fete';
+/** Code du livre dans un lien d'invitation « #/i/… ». */
+export const inviteCode = (): string | undefined => /^#\/i\/([a-z0-9]{6,20})$/.exec(window.location.hash)?.[1];
+
+const parse = (): Route => inviteCode() ? 'invite' : ROUTES.find((r) => r === window.location.hash.replace(/^#\/?/, '')) ?? 'fete';
 
 let route: Route = parse();
 let inAppSteps = 0;

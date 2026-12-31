@@ -6,11 +6,12 @@ import * as player from '../lib/player';
 import { importVoice, RecorderError, VoiceRecorder, type RecorderErrorCode } from '../lib/recorder';
 import { close, navigate, setGuard } from '../lib/router';
 import { addMessage, type VoicePayload } from '../lib/store';
+import { RemoteError } from '../lib/remote';
 import type { Theme } from '../lib/themes';
-import { LIMITS, STARTERS, type BirthdayEvent } from '../lib/types';
+import { LIMITS, STARTERS, type MessageInput } from '../lib/types';
 import { burst } from '../ui/confetti';
 import { DetailsFields, TextArea } from '../ui/fields';
-import { Backdrop, Button, Choice, Confirm, IconButton } from '../ui/kit';
+import { Backdrop, Brand, Button, Choice, Confirm, IconButton } from '../ui/kit';
 import { Bars, Seekable } from '../ui/Waveform';
 
 type Phase = 'idle' | 'starting' | 'recording' | 'paused' | 'done';
@@ -34,7 +35,13 @@ const STATUS: Record<Phase, string> = {
   done: 'Ton vocal est prêt !',
 };
 
-export function RecordScreen({ event, theme }: { event: BirthdayEvent; theme: Theme }) {
+export function RecordScreen({ event, theme, guest = false, onDeposit = addMessage }: {
+  event: { name: string };
+  theme: Theme;
+  /** Sur le téléphone d'un invité : pas d'accès au reste de l'application. */
+  guest?: boolean;
+  onDeposit?: (input: MessageInput, voice?: VoicePayload) => Promise<unknown>;
+}) {
   const [mode, setMode] = useState<'voice' | 'text'>('voice');
   const [phase, setPhase] = useState<Phase>('idle');
   const [elapsed, setElapsed] = useState(0);
@@ -199,12 +206,13 @@ export function RecordScreen({ event, theme }: { event: BirthdayEvent; theme: Th
     setSaving(true);
     player.stop();
     try {
-      await addMessage({ ...details, text: mode === 'voice' ? caption : text }, mode === 'voice' ? (payload ?? undefined) : undefined);
+      await onDeposit({ ...details, text: mode === 'voice' ? caption : text }, mode === 'voice' ? (payload ?? undefined) : undefined);
       haptic('success');
       setThanks(safeName(details.author));
-      burst(80);
+      burst(80, theme);
       window.scrollTo(0, 0);
     } catch (e) {
+      if (e instanceof RemoteError) return setError({ message: `${e.message}${/[.!?]$/.test(e.message) ? '' : '.'} Ta dédicace est toujours là.` });
       console.error(e);
       const full = e instanceof DOMException && e.name === 'QuotaExceededError';
       setError({ message: full ? "L'espace de stockage est plein : ta dédicace n'est pas encore sauvée. Libère de la place puis réessaie." : "Oups, la dédicace n'a pas pu être déposée. Elle est toujours là : réessaie." });
@@ -229,9 +237,9 @@ export function RecordScreen({ event, theme }: { event: BirthdayEvent; theme: Th
         <main className="thanks">
           <span className="thanks-emoji" aria-hidden>{details.emoji}</span>
           <h1><small>Merci</small>{thanks} !</h1>
-          <p className="muted">Ta dédicace rejoint le mur de {event.name}.<br />Passe le téléphone à la personne suivante.</p>
-          <Button icon={UserPlus} onClick={nextGuest}>Au suivant !</Button>
-          <Button variant="outline" onClick={() => navigate('mur', true)}>Voir le mur</Button>
+          <p className="muted">{guest ? `Ta dédicace est en route vers le livre de ${event.name}.` : <>Ta dédicace rejoint le mur de {event.name}.<br />Passe le téléphone à la personne suivante.</>}</p>
+          <Button icon={UserPlus} onClick={nextGuest}>{guest ? 'Laisser une autre dédicace' : 'Au suivant !'}</Button>
+          {!guest && <Button variant="outline" onClick={() => navigate('mur', true)}>Voir le mur</Button>}
         </main>
       </>
     );
@@ -242,8 +250,8 @@ export function RecordScreen({ event, theme }: { event: BirthdayEvent; theme: Th
       <Backdrop theme={theme} />
       <main className="record">
         <header className="record-top">
-          <IconButton icon={X} label="Fermer" onClick={close} />
-          <span>Nouvelle dédicace</span>
+          {guest ? <Brand /> : <IconButton icon={X} label="Fermer" onClick={close} />}
+          {!guest && <span>Nouvelle dédicace</span>}
           <span className="mood big" aria-hidden>{details.emoji}</span>
         </header>
         <h1><small>À toi de jouer</small>Pour {event.name}</h1>

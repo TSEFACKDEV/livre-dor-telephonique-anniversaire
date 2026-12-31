@@ -6,24 +6,84 @@ on:
     paths: ['webapp/**', '.github/workflows/webapp.yml']
   pull_request:
     paths: ['webapp/**', '.github/workflows/webapp.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: webapp
 
 jobs:
   verify:
-    name: Lint, tests et build
+    name: Lint, unitaires et build
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: webapp
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-          cache-dependency-path: webapp/package-lock.json
+        with: { node-version: 24, cache: npm, cache-dependency-path: webapp/package-lock.json }
       - run: npm ci
       - run: npm run lint
       - run: npm test
       - run: npm run build
+
+  e2e:
+    name: Parcours (${{ matrix.ecran }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        ecran: [petit-mobile, mobile, ordinateur]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: webapp/package-lock.json }
+      - run: npm ci
+      - run: npm run build
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e
+      - run: npm run test:e2e -- --project=${{ matrix.ecran }}
+
+  image:
+    name: Image Docker
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t souffle:${{ github.sha }} .
+      - name: L'image démarre et répond
+        run: SOUFFLE_TAG=${{ github.sha }} docker compose up -d --wait --wait-timeout 60 && curl -fsS http://127.0.0.1:8787/api/health
+      - run: docker save souffle:${{ github.sha }} | gzip > "$RUNNER_TEMP/souffle.tar.gz"
+      - uses: actions/upload-artifact@v4
+        with: { name: image, path: '${{ runner.temp }}/souffle.tar.gz', retention-days: 1, compression-level: 0 }
+
+  deploy:
+    name: Mise en ligne sur le VPS
+    needs: [verify, e2e, image]
+    # La variable VPS_HOST active le déploiement ; sans elle, on s'arrête aux tests.
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.VPS_HOST != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency: { group: souffle-production, cancel-in-progress: false }
+    env:
+      TARGET: ${{ vars.VPS_USER }}@${{ vars.VPS_HOST }}
+      TAG: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: image, path: '${{ runner.temp }}' }
+      - name: Clé SSH
+        env:
+          KEY: ${{ secrets.VPS_SSH_KEY }}
+          # Empreinte enregistrée d'avance : on refuse un serveur inconnu.
+          HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          (umask 077; printf '%s\n' "$KEY" > ~/.ssh/id_ed25519; printf '%s\n' "$HOSTS" > ~/.ssh/known_hosts)
+      - name: Envoi et bascule
+        run: |
+          ssh "$TARGET" 'mkdir -p ~/souffle && docker load' < "$RUNNER_TEMP/souffle.tar.gz"
+          scp compose.yml deploy.sh "$TARGET:souffle/"
+          ssh "$TARGET" "sh ~/souffle/deploy.sh $TAG"

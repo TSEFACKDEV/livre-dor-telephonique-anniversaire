@@ -1,4 +1,5 @@
-import { ArrowRight, CalendarHeart, CirclePlay, Clock, Heart, MicVocal, PartyPopper } from 'lucide-react';
+import { useState } from 'react';
+import { ArrowRight, CalendarHeart, CirclePlay, Clock, Heart, MicVocal, PartyPopper, QrCode } from 'lucide-react';
 import { countdownLabel, daysBetween, formatPartyDate, initialOf, quoted, safeName, timeAgo, toDay, typo } from '../lib/format';
 import { unlock } from '../lib/player';
 import { navigate } from '../lib/router';
@@ -7,6 +8,7 @@ import type { Theme } from '../lib/themes';
 import type { BirthdayEvent } from '../lib/types';
 import { Brand, Bunting, Button, EmptyCard, Pill, Star } from '../ui/kit';
 import { paperStyle } from '../ui/MessageCard';
+import { InviteSheet } from './Invite';
 import { VoiceBar } from '../ui/Waveform';
 
 export function openParty(): void {
@@ -16,6 +18,7 @@ export function openParty(): void {
 
 export function HomeScreen({ event, theme }: { event: BirthdayEvent; theme: Theme }) {
   const messages = messagesOf(useApp(), event.id);
+  const [inviting, setInviting] = useState(false);
   const days = daysBetween(toDay(new Date()), event.date);
   const stats: Array<[number, string, string]> = [
     [messages.length, messages.length > 1 ? 'Dédicaces' : 'Dédicace', 'var(--sun)'],
@@ -38,6 +41,7 @@ export function HomeScreen({ event, theme }: { event: BirthdayEvent; theme: Them
         {event.hostMessage && <p className="quote">{quoted(event.hostMessage)}</p>}
         <div className="hero-actions">
           <Button icon={MicVocal} onClick={() => navigate('nouvelle')}>Faire circuler le téléphone</Button>
+          <Button icon={QrCode} variant="outline" onClick={() => setInviting(true)}>Inviter avec un QR code</Button>
           <Button icon={CirclePlay} variant="outline" onClick={openParty}>Lancer le mode soirée</Button>
         </div>
         {messages.length > 0 && (
@@ -46,6 +50,7 @@ export function HomeScreen({ event, theme }: { event: BirthdayEvent; theme: Them
           </dl>
         )}
       </section>
+      {inviting && <InviteSheet event={event} onClose={() => setInviting(false)} />}
       <section className="latest">
         <div className="section-head">
           <h2>{messages.length ? 'Dernières dédicaces' : 'Le mur'}</h2>
