@@ -33,10 +33,15 @@ et revient à la version précédente si la nouvelle ne démarre pas. Réglages 
 | Nom | Type | Contenu |
 |---|---|---|
 | `VPS_HOST`, `VPS_USER` | variable | adresse et compte SSH (ce compte doit pouvoir lancer Docker) |
+| `SOUFFLE_URL` | variable | adresse publique, vérifiée après chaque mise en ligne |
 | `VPS_SSH_KEY` | secret | clé privée réservée au déploiement |
 | `VPS_KNOWN_HOSTS` | secret | résultat vérifié de `ssh-keyscan <adresse>` |
 
-Sur le VPS, l'application écoute sur `127.0.0.1:8787` (`SOUFFLE_PORT` dans `~/souffle/.env` pour changer). Un proxy
+Installation, une seule fois : copier `compose.yml` et `deploy.sh` dans `/opt/souffle` sur le VPS (à refaire à la main
+s'ils changent), puis autoriser la clé dans le `~/.ssh/authorized_keys` du compte de déploiement, limitée à ce script :
+`restrict,command="sh /opt/souffle/deploy.sh" ssh-ed25519 AAAA…`
+
+L'application écoute sur `127.0.0.1:8787` (`SOUFFLE_BIND` et `SOUFFLE_PORT` dans `/opt/souffle/.env` pour changer). Un proxy
 HTTPS se place devant : avec Caddy, `reverse_proxy 127.0.0.1:8787` ; avec nginx, ajouter `client_max_body_size 30m;` et
 `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`.
 

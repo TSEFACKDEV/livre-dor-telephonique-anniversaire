@@ -3,8 +3,8 @@ services:
   web:
     image: souffle:${SOUFFLE_TAG:-latest}
     restart: unless-stopped
-    # Accessible seulement depuis le serveur : le proxy HTTPS se place devant.
-    ports: ['127.0.0.1:${SOUFFLE_PORT:-8787}:8787']
+    # Adresse interne seulement : le proxy HTTPS se place devant.
+    ports: ['${SOUFFLE_BIND:-127.0.0.1}:${SOUFFLE_PORT:-8787}:8787']
     environment:
       TRUST_PROXY: '1'
       MAX_BYTES: '5000000000'

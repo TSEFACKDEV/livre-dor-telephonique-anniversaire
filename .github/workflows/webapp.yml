@@ -83,7 +83,8 @@ jobs:
           install -d -m 700 ~/.ssh
           (umask 077; printf '%s\n' "$KEY" > ~/.ssh/id_ed25519; printf '%s\n' "$HOSTS" > ~/.ssh/known_hosts)
       - name: Envoi et bascule
-        run: |
-          ssh "$TARGET" 'mkdir -p ~/souffle && docker load' < "$RUNNER_TEMP/souffle.tar.gz"
-          scp compose.yml deploy.sh "$TARGET:souffle/"
-          ssh "$TARGET" "sh ~/souffle/deploy.sh $TAG"
+        run: ssh "$TARGET" "$TAG" < "$RUNNER_TEMP/souffle.tar.gz"
+      - name: Le site public répond
+        if: vars.SOUFFLE_URL != ''
+        run: curl -fsS --retry 5 --retry-all-errors "$SOUFFLE_URL/api/health"
+        env: { SOUFFLE_URL: '${{ vars.SOUFFLE_URL }}' }
